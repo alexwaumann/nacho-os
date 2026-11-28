@@ -55,7 +55,7 @@ export function restartWithUpdate() {
   return Updates.reloadAsync();
 }
 
-/** "Update: Nov 28, 3:05 PM (1a2b3c4d)", or "Update: none yet" while running the installed JS. */
+/** "Update: Nov 28 at 3:05 PM (1a2b3c4d)", or "Update: none yet" for the installed JS. */
 export function describeRunningUpdate({
   isEmbeddedLaunch,
   updateId,
