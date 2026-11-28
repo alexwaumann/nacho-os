@@ -88,8 +88,10 @@ widgets are unavailable.
 
 1. Xcode → Settings → Accounts: add your Apple ID. That creates a "Personal Team".
 2. `bun run prebuild`, then `xed ios` to open the workspace.
-3. Target **NachoOS** → _Signing & Capabilities_: tick _Automatically manage signing_ and pick the
-   Personal Team. If Xcode says the bundle id is taken, change it locally (don't commit that).
+3. Signing comes from `ios.appleTeamId` in `app.json` (the owner's Personal Team, `M3UCJ5LW4G`), so
+   prebuild sets it and regenerating `ios/` doesn't lose it. Check Target **NachoOS** →
+   _Signing & Capabilities_ shows _Automatically manage signing_ with that team. Someone else
+   building for their own phone changes the team locally (don't commit that).
 4. Connect the iPhone by cable and trust the Mac. On the phone, turn on
    _Settings → Privacy & Security → Developer Mode_ (it restarts).
 5. Pick the phone as the run destination. For a build that runs **without Metro**, choose
@@ -100,6 +102,18 @@ widgets are unavailable.
 7. Every 7 days: connect the phone and press Run again (data in the app is kept).
 
 `bunx expo run:ios --device` also works once signing is set up in Xcode.
+
+**After pulling new changes**, before building for the phone:
+
+```bash
+bun install                       # at the repo root
+cd apps/mobile && bun install     # new native modules land here
+bunx expo prebuild --platform ios # apply app.json / native module changes to ios/ (runs pod install)
+```
+
+A build error like "Unable to resolve module expo-…" means the `bun install` step was skipped;
+a missing feature that needs Info.plist keys (e.g. "Open in Nacho OS") means `ios/` wasn't
+regenerated.
 
 Over-the-air JS updates (EAS Update) are planned but not set up yet; nothing in this project should
 block them (no hand-edited `ios/`, everything in `app.json`).
