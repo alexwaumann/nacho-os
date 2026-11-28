@@ -1,6 +1,11 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { env } from "../env";
 import type { GenerateContentConfig } from "@google/genai";
+
+// Receipts and checks are short, clear reads: low thinking keeps scans quick (the model's default
+// is high)
+const SCAN_MODEL = "gemini-4-hydrogen";
+const SCAN_THINKING = { thinkingLevel: ThinkingLevel.LOW };
 
 // Type definitions
 export type ImageInput = {
@@ -27,6 +32,7 @@ export type ExtractedReceipt = {
 export async function extractReceiptFromImage(image: ImageInput): Promise<ExtractedReceipt> {
   const ai = createGeminiClient();
   const config: GenerateContentConfig = {
+    thinkingConfig: SCAN_THINKING,
     responseMimeType: "application/json",
     responseSchema: {
       type: Type.OBJECT,
@@ -84,7 +90,7 @@ Return ONLY valid JSON matching the schema.
 `;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash-lite",
+    model: SCAN_MODEL,
     contents: [
       { text: systemPrompt },
       {
@@ -127,8 +133,9 @@ export type CheckData = {
  */
 export async function scanReceiptImage(image: ImageInput): Promise<ReceiptData> {
   const result = await createGeminiClient().models.generateContent({
-    model: "gemini-3.5-flash-lite",
+    model: SCAN_MODEL,
     config: {
+      thinkingConfig: SCAN_THINKING,
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
@@ -163,8 +170,9 @@ export async function scanReceiptImage(image: ImageInput): Promise<ReceiptData> 
  */
 export async function scanCheckImage(image: ImageInput): Promise<CheckData> {
   const result = await createGeminiClient().models.generateContent({
-    model: "gemini-3.5-flash-lite",
+    model: SCAN_MODEL,
     config: {
+      thinkingConfig: SCAN_THINKING,
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,

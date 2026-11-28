@@ -11,7 +11,7 @@ import type { GoogleGenAI, Part, Schema } from "@google/genai";
  *    summary.
  */
 
-export const EXTRACTION_MODEL = "gemini-3.5-flash-lite";
+export const EXTRACTION_MODEL = "gemini-4-hydrogen";
 
 export type SourceFile = {
   base64: string;
@@ -114,12 +114,12 @@ export type ExtractionResult = {
   escalated: boolean;
 };
 
-// Medium was the best accuracy/latency tradeoff in evals/jobExtraction (minimal and low
-// misread dates and split rows across page breaks; high was slower with no accuracy gain).
+// Medium transcription scored best in evals/jobExtraction (low was no faster and placed fewer
+// areas). Enrichment runs at low: Gemini 4 Hydrogen rejects the minimal thinking level.
 const DEFAULT_OPTIONS: Required<ExtractionOptions> = {
   model: EXTRACTION_MODEL,
   transcribeThinking: ThinkingLevel.MEDIUM,
-  enrichThinking: ThinkingLevel.MINIMAL,
+  enrichThinking: ThinkingLevel.LOW,
   mediaResolution: MediaResolution.MEDIA_RESOLUTION_UNSPECIFIED,
   escalateTo: ThinkingLevel.HIGH,
 };

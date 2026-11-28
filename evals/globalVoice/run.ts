@@ -2,7 +2,7 @@
  * Global voice eval: speaks each case with macOS `say`, runs it through the job-less voice agent
  * against a fixture list of jobs and a route, plans the ops and checks the result.
  *
- *   bun evals/globalVoice/run.ts [--only route-question,paid] [--model gemini-3.8-flash]
+ *   bun evals/globalVoice/run.ts [--only route-question,paid] [--model gemini-4-hydrogen]
  *
  * Audio is cached in --audio (default /tmp/global-voice-eval). Requires GEMINI_API_KEY (bun loads
  * .env.local automatically) and macOS (say, afconvert).
