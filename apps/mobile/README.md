@@ -115,8 +115,104 @@ A build error like "Unable to resolve module expo-…" means the `bun install` s
 a missing feature that needs Info.plist keys (e.g. "Open in Nacho OS") means `ios/` wasn't
 regenerated.
 
-Over-the-air JS updates (EAS Update) are planned but not set up yet; nothing in this project should
-block them (no hand-edited `ios/`, everything in `app.json`).
+A phone build made this way gets JS fixes over the air; see "Updates" next.
+
+## Updates (EAS Update)
+
+JS-only changes reach the phones over the air: no cable, no Mac. Native changes still need a
+reinstall from Xcode (below). The EAS project is `@complexjty/nacho-os` on expo.dev
+(`owner` and `extra.eas.projectId` in `app.json`), with two channels, each serving the branch of
+the same name:
+
+| Channel      | Used by                                             |
+| ------------ | --------------------------------------------------- |
+| `production` | the phones (the channel in `app.json`)              |
+| `preview`    | Simulator test builds (see "Testing updates" below) |
+
+**In the app** (Release builds only; development builds use Metro and skip all of this):
+
+- Every launch asks for a newer update in the background and downloads it
+  (`checkAutomatically: "ON_LOAD"`). `fallbackToCacheTimeout: 0` means a launch never waits for
+  the network: it starts with what's on the phone, which matters on weak cell signal.
+- Coming back to the app checks again, at most every 30 minutes.
+- When a download finishes, a toast says "An update is ready" with **Restart**. Ignoring it is
+  fine: the update is used the next time the app opens from scratch.
+- Account, under "Nacho OS 1.0.0": the update in use ("Update: Nov 28 at 3:05 PM (1a2b3c4d)", or
+  "none yet" for the JS the app was installed with) and **Check for updates**.
+
+Code: `src/features/updates/` (`useUpdatePrompt` in the root layout, `AppUpdateStatus` in Account).
+
+### Publish after merging to main
+
+```bash
+git checkout main && git pull
+bun install && cd apps/mobile && bun install
+bun run update "Fix the Jobs search"   # = eas update --channel production (iOS only)
+```
+
+- Needs the EAS CLI (`npm install -g eas-cli`), logged in (`eas login`) with access to the
+  `complexjty` account.
+- The bundle gets `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` / `EXPO_PUBLIC_CONVEX_URL` from
+  `apps/mobile/.env.local`, like a build (there are no EAS environment variables). With
+  `--environment` (required for this SDK), `eas update` skips `.env` files, so the script exports
+  them itself and stops if they're missing. Running `eas update` by hand would publish a bundle
+  without them, and the app can't start with it: use the script.
+- It prints the runtime version (fingerprint) it publishes for and warns when the channel's last
+  update was for a different one: then the phones won't get it until they're reinstalled.
+- A bad update: publish a fixed one, or go back with `eas update:rollback` (asks which).
+  expo-updates also falls back on its own when an update crashes at launch.
+
+### Which changes need a reinstall
+
+`runtimeVersion` uses the **fingerprint** policy: a hash of everything that ends up in the native
+app (computed at build time by the Xcode build, and by `eas update` when publishing). An update
+only reaches builds with the same fingerprint, so a JS update can never land on a phone that is
+missing the native module it needs; that phone keeps its current JS until it's reinstalled.
+
+- **Counted** (reinstall): adding, removing or upgrading a package with native code, `app.json`
+  (plugins, permissions, Info.plist keys, icon, splash, the updates settings), `patches/`, Expo
+  SDK upgrades.
+- **Not counted** (over the air): everything under `src/`, `../../convex`, `../../shared`, JS-only
+  packages' code, `version` in `app.json`, `package.json` scripts and `.gitignore`
+  (`fingerprint.config.js` skips those two).
+
+To check, compare this checkout's fingerprint with the one the phones run (`bun run update` does
+this for you; `eas update:list --branch production` shows each update's runtime version):
+
+```bash
+bun run fingerprint   # e.g. 9359c23a90d2ee4d83eb13048f4f264aa44ca570
+```
+
+A changed fingerprint isn't an error: publishing still works and reaches new builds, but rebuild
+and reinstall the phones too.
+
+### A phone install that receives updates
+
+Follow "Install on a real iPhone" above with the **Release** configuration (Debug builds load JS
+from Metro and never take updates). The channel (`production`) comes from `app.json`, so a plain
+prebuild + Release build is all it takes; don't edit `ios/`. The app starts with the JS from the
+Mac it was built on, then takes newer `production` updates for its fingerprint.
+
+The free Apple ID's **7-day limit still applies**: updates change the JS, not the signing, so
+every 7 days the phone still has to be connected and the app run again from Xcode.
+
+### Testing updates in the Simulator
+
+Use the `preview` channel, never `production`. Make a Release simulator build whose channel is
+`preview` by changing it in the generated (git-ignored) `ios/` only. The fingerprint doesn't
+include `ios/`, so it still matches `eas update`, and the next prebuild puts `production` back:
+
+```bash
+bun run prebuild
+plutil -replace EXUpdatesRequestHeaders.expo-channel-name -string preview ios/NachoOS/Supporting/Expo.plist
+cd ios && xcodebuild -workspace NachoOS.xcworkspace -scheme NachoOS -configuration Release \
+  -sdk iphonesimulator -destination "id=<udid>" -derivedDataPath build/DerivedData build
+xcrun simctl install <udid> build/DerivedData/Build/Products/Release-iphonesimulator/NachoOS.app
+cd .. && bun run update:preview "Test: <what changed>"
+```
+
+Then bring the app back to the foreground (after 30 minutes) or tap Account → Check for updates.
+Publish a follow-up that undoes any test change, so `preview` doesn't keep it.
 
 ## Structure and conventions
 
@@ -342,6 +438,7 @@ work is JavaScript-only. A rebuild is only needed after adding a native module o
 | Voice recording / reading replies    | `expo-audio`, `expo-speech`                           |
 | Haptics, share sheet, clipboard      | `expo-haptics`, `expo-sharing`, `expo-clipboard`      |
 | Liquid Glass surfaces                | `expo-glass-effect`                                   |
+| Over-the-air JS updates              | `expo-updates` (see "Updates")                        |
 
 Versions are pinned to the newest releases that both pass Bun's 7-day minimum release age and
 are no newer than the installed `expo-modules-core`. Newer precompiled modules can crash at launch
@@ -437,6 +534,9 @@ at `../../resources` because that's read at prebuild time, not by Metro.
 bun run start       # Metro for the dev client
 bun run ios         # expo run:ios
 bun run prebuild    # regenerate ios/
+bun run update "…"  # publish an over-the-air update to the phones (channel production)
+bun run update:preview "…"  # the same to the preview channel (Simulator tests)
+bun run fingerprint # the runtime version updates are published for (see "Updates")
 bun run typecheck   # tsc --noEmit (includes the Convex functions the API types point at)
 bun run lint        # expo lint (eslint-config-expo)
 bun run format      # prettier with the repo root config

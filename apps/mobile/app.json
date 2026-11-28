@@ -2,6 +2,7 @@
   "expo": {
     "name": "Nacho OS",
     "slug": "nacho-os",
+    "owner": "complexjty",
     "scheme": "nachoos",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,6 +26,17 @@
         ],
         "LSSupportsOpeningDocumentsInPlace": false
       }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f4813405-f12f-49d0-be36-a2ad362ba167",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     },
     "plugins": [
       "expo-router",
@@ -65,6 +77,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f4813405-f12f-49d0-be36-a2ad362ba167"
+      }
     }
   }
 }

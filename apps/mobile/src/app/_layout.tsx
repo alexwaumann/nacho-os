@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Toaster } from "@/components/ui/toast";
 import { singleJobSheetRouter } from "@/features/job-detail/lib/singleJobSheet";
 import { useOpenAddJobForOpenedFiles } from "@/features/open-in/hooks/useOpenedFiles";
+import { useUpdatePrompt } from "@/features/updates/hooks/useUpdatePrompt";
 import { useTheme } from "@/hooks/useTheme";
 import { AppProviders } from "@/integrations/providers";
 
@@ -31,6 +32,8 @@ function RootNavigator() {
   const { scheme, colors } = useTheme();
   // "Open in Nacho OS": a PDF shared from Mail or Files opens Add Job (see +native-intent.tsx)
   useOpenAddJobForOpenedFiles(!!isSignedIn);
+  // Over-the-air JS updates: check on launch and on return, then offer "Restart" (Release only)
+  useUpdatePrompt();
 
   useEffect(() => {
     if (isLoaded) SplashScreen.hide();

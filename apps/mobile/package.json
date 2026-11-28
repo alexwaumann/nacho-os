@@ -7,6 +7,9 @@
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
     "prebuild": "expo prebuild --platform ios --clean",
+    "update": "./scripts/publish-update.sh production",
+    "update:preview": "./scripts/publish-update.sh preview",
+    "fingerprint": "./scripts/fingerprint.sh",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "format": "prettier --write ."
@@ -36,6 +39,7 @@
     "expo-status-bar": "~58.0.4",
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.6",
+    "expo-updates": "58.0.18",
     "expo-web-browser": "~58.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
