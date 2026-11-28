@@ -10,6 +10,7 @@
     "platforms": ["ios"],
     "ios": {
       "bundleIdentifier": "com.waumann.nachoos.native",
+      "appleTeamId": "M3UCJ5LW4G",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
