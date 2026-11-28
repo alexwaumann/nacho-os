@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Screen } from "@/components/ui/screen";
 import { Text } from "@/components/ui/text";
+import { AppUpdateStatus } from "@/features/updates/components/AppUpdateStatus";
 import { useScaledSize } from "@/hooks/useScaledSize";
 import { useTheme } from "@/hooks/useTheme";
 import { space } from "@/lib/theme";
@@ -92,6 +93,7 @@ export function AccountScreen() {
               Nacho OS {appVersion}
             </Text>
           : null}
+          <AppUpdateStatus />
         </View>
       </Screen>
       <StatusBarScrim />
