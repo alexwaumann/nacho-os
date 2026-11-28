@@ -7,6 +7,7 @@
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
     "prebuild": "expo prebuild --platform ios --clean",
+    "phone": "expo run:ios --device --configuration Release",
     "update": "./scripts/publish-update.sh production",
     "update:preview": "./scripts/publish-update.sh preview",
     "fingerprint": "./scripts/fingerprint.sh",

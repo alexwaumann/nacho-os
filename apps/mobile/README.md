@@ -101,7 +101,11 @@ widgets are unavailable.
    Management_ → your Apple ID → _Trust_.
 7. Every 7 days: connect the phone and press Run again (data in the app is kept).
 
-`bunx expo run:ios --device` also works once signing is set up in Xcode.
+**Easiest:** with the phone connected, `bun run phone` (= `expo run:ios --device --configuration
+Release`) builds Release and installs it, no Xcode scheme editing. If the app opens on an
+"Nacho OS · Development Build / Searching for development servers" screen, a Debug build got
+installed: `bun run prebuild` resets the Xcode scheme to Debug, so run `bun run phone` (or set the
+scheme to Release again) and reinstall.
 
 **After pulling new changes**, before building for the phone:
 
@@ -188,8 +192,8 @@ and reinstall the phones too.
 
 ### A phone install that receives updates
 
-Follow "Install on a real iPhone" above with the **Release** configuration (Debug builds load JS
-from Metro and never take updates). The channel (`production`) comes from `app.json`, so a plain
+Follow "Install on a real iPhone" above with the **Release** configuration, i.e. `bun run phone`
+(Debug builds load JS from Metro and never take updates). The channel (`production`) comes from `app.json`, so a plain
 prebuild + Release build is all it takes; don't edit `ios/`. The app starts with the JS from the
 Mac it was built on, then takes newer `production` updates for its fingerprint.
 
