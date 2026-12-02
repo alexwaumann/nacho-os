@@ -2,7 +2,7 @@
  * Voice command eval: speaks each case with macOS `say`, runs it through the voice agent
  * against a fixture job, applies the ops and checks the resulting job state.
  *
- *   bun evals/voiceCommands/run.ts --configs gemini-3.8-flash:low,gemini-3.5-flash-lite:minimal
+ *   bun evals/voiceCommands/run.ts --configs gemini-4-hydrogen:medium,gemini-4-hydrogen:low
  *
  * A config is <model>:<thinking level>. Audio is cached in --audio (default /tmp/voice-eval).
  * Requires GEMINI_API_KEY (bun loads .env.local automatically) and macOS (say, afconvert).
@@ -20,7 +20,7 @@ import type { VoiceFollowUp, VoiceJobState } from "../../convex/lib/voice/ops";
 
 const { values: args } = parseArgs({
   options: {
-    configs: { type: "string", default: "gemini-3.8-flash:low" },
+    configs: { type: "string", default: "gemini-4-hydrogen:medium" },
     audio: { type: "string", default: "/tmp/voice-eval" },
     voice: { type: "string", default: "Fred" },
     repeats: { type: "string", default: "1" },
@@ -332,7 +332,7 @@ function audioFor(id: string, text: string) {
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
 const cases = CASES.filter((c) => !args.only || args.only.split(",").includes(c.id));
 const configs = args.configs.split(",").map((c) => {
-  const [model, level = "low"] = c.split(":");
+  const [model, level = "medium"] = c.split(":");
   return { name: c, model, thinkingLevel: THINKING[level] };
 });
 

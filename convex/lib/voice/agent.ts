@@ -8,8 +8,8 @@ import type { VoiceFollowUp, VoiceJobContext, VoiceResponse } from "./ops";
 
 // Server-only: turns a recorded voice command into job edits with Gemini
 
-export const VOICE_MODEL = "gemini-3.8-flash";
-export const VOICE_THINKING = ThinkingLevel.LOW;
+export const VOICE_MODEL = "gemini-4-hydrogen";
+export const VOICE_THINKING = ThinkingLevel.MEDIUM;
 
 export interface VoiceCommandInput {
   audio: { base64: string; mimeType: string };
