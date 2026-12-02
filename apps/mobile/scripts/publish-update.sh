@@ -3,9 +3,10 @@
 #   bun run update "Fix the Jobs search"           -> channel "production" (the phones)
 #   bun run update:preview "Try the new Today card" -> channel "preview" (test builds)
 set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-channel="$1"
-shift
+channel="${1:-}"
+shift || true
 message="${*:-}"
 
 if [[ -z "$message" ]]; then
@@ -13,17 +14,21 @@ if [[ -z "$message" ]]; then
   exit 1
 fi
 
-# The bundle needs EXPO_PUBLIC_* from .env.local (the app can't start without them). eas update
-# turns off .env files when given --environment (there are no EAS environment variables), but it
-# passes its own environment on to the bundler, so export them here.
-for name in EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY EXPO_PUBLIC_CONVEX_URL; do
-  value="$(grep -E "^${name}=" .env.local 2>/dev/null | tail -n 1 | cut -d= -f2- || true)"
-  if [[ -z "$value" ]]; then
-    echo "${name} is missing from apps/mobile/.env.local (see README: Setup)." >&2
+# The bundle needs EXPO_PUBLIC_* (the app can't start without them), and each channel talks to its
+# own Convex deployment: production -> .env.production.local (prod), preview -> .env.local (dev).
+# eas update turns off .env files when given --environment (there are no EAS environment
+# variables), but it passes its own environment on to the bundler, so export them here.
+# shellcheck source=scripts/app-env.sh
+source ./scripts/app-env.sh
+case "$channel" in
+  production) export_app_env production ;;
+  preview) export_app_env development ;;
+  *)
+    echo "Unknown channel \"$channel\" (production or preview)." >&2
     exit 1
-  fi
-  export "${name}=${value}"
-done
+    ;;
+esac
+echo "Channel ${channel}: Convex ${EXPO_PUBLIC_CONVEX_URL}"
 
 # An update only reaches builds with the same runtime version (fingerprint of the native app)
 runtime="$(./scripts/fingerprint.sh)"
@@ -37,7 +42,7 @@ last_runtime="$(
 echo "Runtime version (fingerprint): ${runtime}"
 if [[ -n "$last_runtime" && "$last_runtime" != "$runtime" ]]; then
   echo "Heads-up: the last ${channel} update was for runtime ${last_runtime}." >&2
-  echo "The native app changed, so phones only get this update after a reinstall from Xcode." >&2
+  echo "The native app changed, so phones only get this update with a new build (bun run testflight)." >&2
 fi
 
 exec eas update --channel "$channel" --environment "$channel" --platform ios \
