@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hasPdfHeader, isInboxFile, parseOpenedFileUrl } from "./openedFile";
 
 const INBOX =
-  "file:///private/var/mobile/Containers/Data/Application/0F3A/tmp/com.waumann.nachoos.native-Inbox/Work%20order%205521.pdf";
+  "file:///private/var/mobile/Containers/Data/Application/0F3A/tmp/com.complexjty.nachoos-Inbox/Work%20order%205521.pdf";
 const OLD_INBOX = "file:///var/mobile/Containers/Data/Application/0F3A/Documents/Inbox/WO.pdf";
 
 describe("parseOpenedFileUrl", () => {
@@ -52,7 +52,7 @@ describe("isInboxFile", () => {
   it("is true only for files directly in the app's inbox", () => {
     expect(isInboxFile(INBOX)).toBe(true);
     expect(isInboxFile(OLD_INBOX)).toBe(true);
-    expect(isInboxFile("file:///var/tmp/com.waumann.nachoos.native-Inbox/sub/a.pdf")).toBe(false);
+    expect(isInboxFile("file:///var/tmp/com.complexjty.nachoos-Inbox/sub/a.pdf")).toBe(false);
     expect(isInboxFile("file:///var/Library/Caches/a.pdf")).toBe(false);
     expect(isInboxFile("file:///var/Documents/Inbox/")).toBe(false);
   });

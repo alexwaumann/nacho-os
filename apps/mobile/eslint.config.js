@@ -7,6 +7,6 @@ module.exports = defineConfig([
   expoConfig,
   eslintConfigPrettier,
   {
-    ignores: ["dist/*", "ios/*", ".expo/*"],
+    ignores: ["dist/*", "ios/*", ".expo/*", "build/*"],
   },
 ]);

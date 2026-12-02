@@ -191,7 +191,8 @@ the code and run with the root `bun run test`. Logic that already lives in `conv
 
 ## Mobile app (`apps/mobile`)
 
-The iOS-only Expo rewrite (Expo Router, native tabs, `@clerk/expo`, same Convex dev deployment).
+The iOS-only Expo rewrite (Expo Router, native tabs, `@clerk/expo`), bundle id
+`com.complexjty.nachoos`, shipped through TestFlight.
 It is a **standalone project** with its own `package.json`, `bun.lock` and `node_modules` (not a Bun
 workspace), so run its commands from `apps/mobile`:
 
@@ -209,4 +210,9 @@ bunx expo run:ios      # build + run in the Simulator (needs Xcode + CocoaPods)
   Query). `metro.config.js` keeps a single copy of `convex`/`react`/`react-native`.
 - UI: use `Text`, `Button`, `Card`, `Screen`, `TextField` from `src/components/ui` (iOS text styles,
   Dynamic Type) and colors from `useTheme()`.
+- Two Convex deployments: **dev** (Metro, the Simulator, `preview` updates, the website; from
+  `apps/mobile/.env.local`) and **production** (TestFlight/Release builds and `production` updates;
+  from `apps/mobile/.env.production.local`). Develop and test on dev only; production changes only
+  through `bun run deploy:backend` (root, backward compatible with installed apps), `bun run update`
+  and `bun run testflight` (in `apps/mobile`). See "Releasing" in `apps/mobile/README.md`.
 - Folder conventions, env setup and installing on an iPhone: `apps/mobile/README.md`.

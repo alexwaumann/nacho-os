@@ -10,7 +10,7 @@
     "userInterfaceStyle": "automatic",
     "platforms": ["ios"],
     "ios": {
-      "bundleIdentifier": "com.waumann.nachoos.native",
+      "bundleIdentifier": "com.complexjty.nachoos",
       "appleTeamId": "M3UCJ5LW4G",
       "supportsTablet": false,
       "infoPlist": {

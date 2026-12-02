@@ -9,6 +9,9 @@ expo-env.d.ts
 /ios
 /android
 
+# bun run testflight: archives, logs, exports
+/build
+
 # Metro
 .metro-health-check*
 
