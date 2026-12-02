@@ -3,7 +3,8 @@
 The native iOS rewrite of the web app in the repo root. iOS only, built with
 [Expo](https://docs.expo.dev) (SDK 58) and Expo Router, using the same Convex backend and Clerk
 sign-in as the website. It installs next to the old Capacitor app: bundle id
-`com.waumann.nachoos.native`, display name "Nacho OS".
+`com.complexjty.nachoos` (until December 2026 `com.waumann.nachoos.native`), display name
+"Nacho OS". The phones get it from TestFlight (see "Releasing").
 
 It is a **standalone project**: its own `package.json`, `bun.lock` and `node_modules`, not a Bun
 workspace with the web app, so its React / React Native versions never clash with the web app's.
@@ -19,6 +20,16 @@ cd apps/mobile
 bun install
 cp .env.example .env.local   # then fill it in (below)
 ```
+
+The app talks to one of two Convex deployments, picked when the JS is bundled:
+
+| File (git-ignored)      | Convex deployment | Used by                                                            |
+| ----------------------- | ----------------- | ------------------------------------------------------------------ |
+| `.env.local`            | **dev**           | Metro / Debug builds, `preview` updates                            |
+| `.env.production.local` | **production**    | Release builds (TestFlight, `bun run phone`), `production` updates |
+
+Expo loads `.env.production.local` ahead of `.env.local` when it bundles for production (a Release
+build or `expo export`), and only `.env.local` for Metro.
 
 The root install is only for `bun run typecheck`: the Convex API types point at the functions in
 `convex/`, which import the web app's packages (`@google/genai`, `zod`, …). The app bundle itself
@@ -36,9 +47,19 @@ uses only `apps/mobile/node_modules`.
 grep -E '^VITE_(CLERK_PUBLISHABLE_KEY|CONVEX_URL)=' ../../.env.local | sed 's/^VITE_/EXPO_PUBLIC_/' > .env.local
 ```
 
-`EXPO_PUBLIC_*` values are compiled into the JS bundle; restart Metro after changing them. The app
-talks to the shared Convex **dev** deployment (the one the live website uses) and the Clerk dev
-instance. Sign in with a username and password. If Clerk asks for more (a code by email or text
+`.env.production.local` has the same Clerk key (there is one Clerk instance, the dev one) and the
+**production** Convex URL, `https://resilient-pig-41.convex.cloud` (Convex dashboard → nacho-os →
+Production → Settings):
+
+```bash
+{ grep '^EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=' .env.local
+  echo 'EXPO_PUBLIC_CONVEX_URL=https://resilient-pig-41.convex.cloud'; } > .env.production.local
+./scripts/app-env.sh production   # checks both files; bun run testflight / update do it too
+```
+
+`EXPO_PUBLIC_*` values are compiled into the JS bundle; restart Metro after changing them. In
+development the app talks to the Convex **dev** deployment (the one the live website uses) and the
+Clerk dev instance. Sign in with a username and password. If Clerk asks for more (a code by email or text
 for a new device, a second factor, a new password), `src/app/sign-in.tsx` shows that step; which
 step comes next is decided by `getSignInStep` in `shared/auth/signInSteps.ts`.
 
@@ -80,15 +101,16 @@ xcrun simctl install <simulator udid> build/DerivedData/Build/Products/Debug-iph
 Free disk afterwards with `rm -rf ios/build` (and `~/Library/Developer/Xcode/DerivedData/NachoOS-*`
 if you built from Xcode or `expo run:ios`).
 
-## Install on a real iPhone (free Apple ID)
+## Install on a real iPhone with a cable
 
-No paid Apple Developer account is needed to put the app on your own phone, with limits: the app
-stops opening after **7 days** and must be reinstalled, and push notifications, App Groups and
-widgets are unavailable.
+The phones normally get the app from **TestFlight** (see "Releasing"). A cable install is for
+trying a build on your own phone. It's a Release build, so it uses the **production** Convex
+deployment (`.env.production.local`) and takes `production` updates. With a free Apple ID instead
+of the team's paid membership, the app stops opening after **7 days** and must be reinstalled.
 
-1. Xcode → Settings → Accounts: add your Apple ID. That creates a "Personal Team".
+1. Xcode → Settings → Accounts: add your Apple ID (one in team `M3UCJ5LW4G`).
 2. `bun run prebuild`, then `xed ios` to open the workspace.
-3. Signing comes from `ios.appleTeamId` in `app.json` (the owner's Personal Team, `M3UCJ5LW4G`), so
+3. Signing comes from `ios.appleTeamId` in `app.json` (the owner's team, `M3UCJ5LW4G`), so
    prebuild sets it and regenerating `ios/` doesn't lose it. Check Target **NachoOS** →
    _Signing & Capabilities_ shows _Automatically manage signing_ with that team. Someone else
    building for their own phone changes the team locally (don't commit that).
@@ -101,8 +123,9 @@ widgets are unavailable.
    Management_ → your Apple ID → _Trust_.
 7. Every 7 days: connect the phone and press Run again (data in the app is kept).
 
-**Easiest:** with the phone connected, `bun run phone` (= `expo run:ios --device --configuration
-Release`) builds Release and installs it, no Xcode scheme editing. If the app opens on an
+**Easiest:** with the phone connected, `bun run phone` (checks `.env.production.local`, then
+`expo run:ios --device --configuration Release`) builds Release and installs it, no Xcode scheme
+editing. If the app opens on an
 "Nacho OS · Development Build / Searching for development servers" screen, a Debug build got
 installed: `bun run prebuild` resets the Xcode scheme to Debug, so run `bun run phone` (or set the
 scheme to Release again) and reinstall.
@@ -123,15 +146,15 @@ A phone build made this way gets JS fixes over the air; see "Updates" next.
 
 ## Updates (EAS Update)
 
-JS-only changes reach the phones over the air: no cable, no Mac. Native changes still need a
-reinstall from Xcode (below). The EAS project is `@complexjty/nacho-os` on expo.dev
+JS-only changes reach the phones over the air: no cable, no Mac. Native changes need a new
+TestFlight build (see "Releasing"). The EAS project is `@complexjty/nacho-os` on expo.dev
 (`owner` and `extra.eas.projectId` in `app.json`), with two channels, each serving the branch of
 the same name:
 
-| Channel      | Used by                                             |
-| ------------ | --------------------------------------------------- |
-| `production` | the phones (the channel in `app.json`)              |
-| `preview`    | Simulator test builds (see "Testing updates" below) |
+| Channel      | Used by                                                             |
+| ------------ | ------------------------------------------------------------------- |
+| `production` | the phones (the channel in `app.json`); Convex **production**       |
+| `preview`    | Simulator test builds (see "Testing updates" below); Convex **dev** |
 
 **In the app** (Release builds only; development builds use Metro and skip all of this):
 
@@ -157,12 +180,14 @@ bun run update "Fix the Jobs search"   # = eas update --channel production (iOS 
 - Needs the EAS CLI (`npm install -g eas-cli`), logged in (`eas login`) with access to the
   `complexjty` account.
 - The bundle gets `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` / `EXPO_PUBLIC_CONVEX_URL` from
-  `apps/mobile/.env.local`, like a build (there are no EAS environment variables). With
-  `--environment` (required for this SDK), `eas update` skips `.env` files, so the script exports
-  them itself and stops if they're missing. Running `eas update` by hand would publish a bundle
-  without them, and the app can't start with it: use the script.
+  `.env.production.local` for `production` and from `.env.local` for `preview` (there are no EAS
+  environment variables). With `--environment` (required for this SDK), `eas update` skips `.env`
+  files, so the script exports them itself and stops if they're missing, or if the production file
+  points at the dev deployment. Running `eas update` by hand would publish a bundle without them,
+  and the app can't start with it: use the script.
 - It prints the runtime version (fingerprint) it publishes for and warns when the channel's last
-  update was for a different one: then the phones won't get it until they're reinstalled.
+  update was for a different one: then the phones won't get it until they install a new
+  TestFlight build.
 - A bad update: publish a fixed one, or go back with `eas update:rollback` (asks which).
   expo-updates also falls back on its own when an update crashes at launch.
 
@@ -171,9 +196,10 @@ bun run update "Fix the Jobs search"   # = eas update --channel production (iOS 
 `runtimeVersion` uses the **fingerprint** policy: a hash of everything that ends up in the native
 app (computed at build time by the Xcode build, and by `eas update` when publishing). An update
 only reaches builds with the same fingerprint, so a JS update can never land on a phone that is
-missing the native module it needs; that phone keeps its current JS until it's reinstalled.
+missing the native module it needs; that phone keeps its current JS until it gets a new build
+(`bun run testflight`).
 
-- **Counted** (reinstall): adding, removing or upgrading a package with native code, `app.json`
+- **Counted** (new build): adding, removing or upgrading a package with native code, `app.json`
   (plugins, permissions, Info.plist keys, icon, splash, the updates settings), `patches/`, Expo
   SDK upgrades.
 - **Not counted** (over the air): everything under `src/`, `../../convex`, `../../shared`, JS-only
@@ -187,28 +213,29 @@ this for you; `eas update:list --branch production` shows each update's runtime 
 bun run fingerprint   # e.g. 9359c23a90d2ee4d83eb13048f4f264aa44ca570
 ```
 
-A changed fingerprint isn't an error: publishing still works and reaches new builds, but rebuild
-and reinstall the phones too.
+A changed fingerprint isn't an error: publishing still works and reaches new builds, but upload a
+new TestFlight build too (`bun run testflight`).
 
 ### A phone install that receives updates
 
-Follow "Install on a real iPhone" above with the **Release** configuration, i.e. `bun run phone`
-(Debug builds load JS from Metro and never take updates). The channel (`production`) comes from `app.json`, so a plain
-prebuild + Release build is all it takes; don't edit `ios/`. The app starts with the JS from the
-Mac it was built on, then takes newer `production` updates for its fingerprint.
-
-The free Apple ID's **7-day limit still applies**: updates change the JS, not the signing, so
-every 7 days the phone still has to be connected and the app run again from Xcode.
+Every TestFlight build does (`bun run testflight`), and so does a cable install with
+`bun run phone`. Debug builds load JS from Metro and never take updates. The channel
+(`production`) comes from `app.json`, so a plain prebuild + Release build is all it takes; don't
+edit `ios/`. The app starts with the JS it was built with, then takes newer `production` updates
+for its fingerprint.
 
 ### Testing updates in the Simulator
 
 Use the `preview` channel, never `production`. Make a Release simulator build whose channel is
 `preview` by changing it in the generated (git-ignored) `ios/` only. The fingerprint doesn't
-include `ios/`, so it still matches `eas update`, and the next prebuild puts `production` back:
+include `ios/`, so it still matches `eas update`, and the next prebuild puts `production` back.
+A Release build bundles `.env.production.local`, so export the dev values for it (exported values
+win over `.env` files) to keep it on the dev deployment like the `preview` updates:
 
 ```bash
 bun run prebuild
 plutil -replace EXUpdatesRequestHeaders.expo-channel-name -string preview ios/NachoOS/Supporting/Expo.plist
+source scripts/app-env.sh && export_app_env development   # this shell only
 cd ios && xcodebuild -workspace NachoOS.xcworkspace -scheme NachoOS -configuration Release \
   -sdk iphonesimulator -destination "id=<udid>" -derivedDataPath build/DerivedData build
 xcrun simctl install <udid> build/DerivedData/Build/Products/Release-iphonesimulator/NachoOS.app
@@ -217,6 +244,58 @@ cd .. && bun run update:preview "Test: <what changed>"
 
 Then bring the app back to the foreground (after 30 minutes) or tap Account → Check for updates.
 Publish a follow-up that undoes any test change, so `preview` doesn't keep it.
+
+## Releasing
+
+The phones run TestFlight builds of `com.complexjty.nachoos` (team `M3UCJ5LW4G`) against the
+**production** Convex deployment. Everything else (Metro, the Simulator, `preview` updates and the
+live website) uses **dev**. Develop and test on dev; production changes only by the commands
+below, after merging to `main`:
+
+```bash
+git checkout main && git pull && bun install && (cd apps/mobile && bun install)
+```
+
+**Backend changes** (`convex/`), from the repo root, before the app update that needs them:
+
+```bash
+bun run deploy:backend    # = convex deploy: pushes convex/ to production (asks first)
+```
+
+Installed apps keep running their JS until they take an update, so a deploy must keep working
+with the app versions already out there: add optional fields, new functions and optional
+arguments; don't rename, remove or tighten anything an older app calls until every phone runs JS
+that no longer uses it. The schema must also validate against production's data. New server env
+vars go to production with `bunx convex env set --prod NAME` (dev's stay as they are).
+
+**JS-only changes** (`src/`, `../../shared`, JS-only packages), from `apps/mobile`:
+
+```bash
+bun run update "Fix the Jobs search"   # production channel, production Convex
+```
+
+**Native changes** (anything in "Which changes need a reinstall") **or every ~80 days**:
+
+```bash
+bun run testflight        # fresh ios/, Release archive, upload to App Store Connect
+```
+
+TestFlight builds expire after **90 days**, so upload a new one before that even when nothing
+native changed. The build number is the UTC time (e.g. `202612021530`); the version is `version`
+in `app.json`. After Apple processes the build (about 15 minutes), the phones get it from the
+TestFlight app (automatic updates on, or tap Update there).
+
+`bun run testflight` signs with the Apple account in Xcode → Settings → Accounts (no API key).
+`-- --archive` builds and signs without uploading; `-- --dry-run` does every check and regenerates
+`ios/` without contacting Apple. It stops with a plain message when Xcode isn't signed in, the app
+is missing in App Store Connect or the build number was used. Archive, log and `ExportOptions.plist`
+land in `apps/mobile/build/testflight/` (git-ignored).
+
+**First upload, once:** the app record must exist in App Store Connect (bundle id
+`com.complexjty.nachoos`). Then `bun run testflight -- --archive` to check signing, and
+`bun run testflight`. In App Store Connect → TestFlight, add the testers (internal testers are
+users of the team's App Store Connect account). Export compliance is answered in `app.json`
+(`ITSAppUsesNonExemptEncryption: false`).
 
 ## Structure and conventions
 
@@ -376,8 +455,10 @@ when something happens. Reuse these patterns on new screens:
   `useClerk().signOut()` come from `@clerk/expo`. `ConvexProviderWithClerk` gets Convex tokens from
   Clerk's `convex` JWT template, like the web. `useSyncUser` (in the tabs layout) creates his
   `users` row on sign-in, like the web Today page.
-- **Never** run `convex dev` / `convex deploy` from here: the deployment is shared with the live
-  website. Backend changes go through the normal Convex workflow in the repo root.
+- **Two deployments.** Development (Metro, `preview` updates and the live website) uses the
+  **dev** deployment; Release builds, TestFlight and `production` updates use **production**.
+  Develop and test against dev only. Production changes only with `bun run deploy:backend` from
+  the repo root (see "Releasing"); never run `convex dev` / `convex deploy` from `apps/mobile`.
 
 ## Shared code
 
@@ -470,7 +551,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
 Then open `nachoos://?voiceClip=http%3A%2F%2Flocalhost%3A8765%2Froute.m4a` on the Simulator (e.g.
-`agent-device open com.waumann.nachoos.native "<link>"`). It opens Today and arms the clip; the
+`agent-device open com.complexjty.nachoos "<link>"`). It opens Today and arms the clip; the
 next tap on either mic runs the normal Listening → Send flow without touching the microphone and
 sends the clip. Add `&voiceMime=text%2Fplain` to make the server reject it (error + Try again).
 The link is ignored in release builds (`__DEV__`). Undo every change a test makes: the data is
@@ -501,7 +582,7 @@ on the Add Job sheet with that PDF already being read, exactly like Add Job → 
   developer account.)
 
 The Info.plist keys are native: **rebuild** the dev client (`bunx expo run:ios`) and, on his
-iPhone, rebuild and reinstall from Xcode (see "Install on a real iPhone"). An old build doesn't
+iPhone, a new TestFlight build (see "Releasing"). An old build doesn't
 show Nacho OS in the share sheet.
 
 **Testing in the Simulator.** Put PDFs into Files → On My iPhone (outside the repo; don't commit
@@ -540,6 +621,8 @@ bun run ios         # expo run:ios
 bun run prebuild    # regenerate ios/
 bun run update "…"  # publish an over-the-air update to the phones (channel production)
 bun run update:preview "…"  # the same to the preview channel (Simulator tests)
+bun run testflight  # build and upload to TestFlight (see "Releasing"; -- --archive, -- --dry-run)
+bun run phone       # Release build on a connected iPhone (production Convex)
 bun run fingerprint # the runtime version updates are published for (see "Updates")
 bun run typecheck   # tsc --noEmit (includes the Convex functions the API types point at)
 bun run lint        # expo lint (eslint-config-expo)
